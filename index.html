@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Kiểm Tra Chuyên Đề: Phản Ứng Cháy & Nổ</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  /* --- GIAO DIỆN CHUNG --- */
+  body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2); 
+      margin: 0; padding: 0; 
+      color: #333; 
+      min-height: 100vh; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      flex-direction: column;
+  }
+  .container { width: 100%; max-width: 900px; padding: 20px; box-sizing: border-box; }
+  .card { 
+      background: #fff; 
+      border-radius: 15px; 
+      padding: 30px;
+      box-shadow: 0 10px 25px rgba(0,0,0,.2); 
+      text-align: center; 
+      margin-bottom: 20px; 
+      position: relative;
+  }
+  
+  /* --- TYPOGRAPHY & INPUT --- */
+  h1 { color: #5a67d8; margin-bottom: 20px; text-transform: uppercase; }
+  h2 { font-size: 1.25rem; color: #2d3748; margin-bottom: 25px; line-height: 1.6; text-align: justify; font-weight: 600; }
+  input { 
+      width: 80%; padding: 12px; margin: 10px 0;
+      border: 1px solid #ddd; border-radius: 6px; outline: none; 
+      font-size: 1rem;
+  }
+  input:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2); }
+  
+  /* --- BUTTONS --- */
+  button { 
+      padding: 12px 24px;
+      border: none; border-radius: 6px; 
+      cursor: pointer; background: #667eea; color: #fff; 
+      font-size: 16px; font-weight: bold; transition: 0.3s; margin: 5px;
+  }
+  button:hover { background: #5a67d8; transform: translateY(-2px); }
+  button.btn-danger { background: #e53e3e; }
+  button.btn-danger:hover { background: #c53030; }
+  button.btn-success { background: #48bb78; }
+  button.btn-success:hover { background: #38a169; }
+  
+  /* --- UTILS --- */
+  .hidden { display: none !important; }
+  .answers { display: flex; flex-direction: column; gap: 12px; }
+  .answers button { 
+      width: 100%; background: #f7fafc; color: #2d3748;
+      border: 1px solid #e2e8f0; text-align: left; padding: 15px; 
+      display: flex; align-items: center; 
+      font-size: 1.05rem;
+  }
+  .answers button:hover { background: #ebf4ff; border-color: #667eea; }
+  .answers button .opt-label { 
+      font-weight: bold;
+      margin-right: 15px; color: #5a67d8; min-width: 25px; 
+      background: #edf2f7; padding: 5px 10px; border-radius: 5px; text-align: center;
+  }
+  
+  /* KHU VỰC ĐỒNG HỒ */
+  .timer-container {
+      display: flex;
+      justify-content: center; align-items: center;
+      margin-bottom: 15px; font-weight: bold; font-size: 1.2rem;
+  }
+  .timer-global { color: #e53e3e; font-size: 1.5rem; background: #fff5f5;
+      padding: 5px 15px; border-radius: 20px; border: 1px solid #feb2b2; }
+  
+  .status-bar { font-size: 1rem; color: #718096;
+      margin-bottom: 10px; font-weight: 600; display: block; text-transform: uppercase; letter-spacing: 1px;
+  }
+  
+  /* --- CHẾ ĐỘ THI --- */
+  .mode-badge { display: inline-block; padding: 6px 12px;
+      border-radius: 20px; font-size: 0.9rem; font-weight: bold; margin-bottom: 15px; }
+  .mode-normal { background: #c6f6d5; color: #22543d; border: 1px solid #9ae6b4; }
+  .mode-retry { background: #fed7d7; color: #822727; border: 1px solid #feb2b2; }
+
+  /* --- BẢNG XẾP HẠNG & ADMIN --- */
+  .leaderboard-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.95rem; }
+  .leaderboard-table th, .leaderboard-table td { border: 1px solid #e2e8f0; padding: 10px; text-align: center; }
+  .leaderboard-table th { background-color: #5a67d8; color: white; }
+  .leaderboard-table tr:nth-child(even) { background-color: #f7fafc; }
+  .rank-1 { background-color: #fff5cb !important; font-weight: bold; color: #d69e2e; }
+  .rank-2 { background-color: #e6fffa !important; font-weight: bold; color: #38b2ac; }
+  .rank-3 { background-color: #fff5f5 !important; font-weight: bold; color: #e53e3e; }
+  .empty-data { padding: 20px; color: #718096; font-style: italic; }
+
+  .admin-trigger { position: absolute; top: 15px; right: 15px; cursor: pointer; opacity: 0.5; font-size: 1.2rem; }
+  .admin-trigger:hover { opacity: 1; transform: scale(1.1); }
+  #teacher-secure-area {
+      border: 2px dashed #cbd5e0;
+      background: #fffaf0; 
+      padding: 15px; border-radius: 8px; margin-top: 15px;
+  }
+
+  /* --- REVIEW --- */
+  .review-container { text-align: left;
+      max-height: 500px; overflow-y: auto; border: 1px solid #eee; padding: 10px; margin-top: 15px; border-radius: 8px; }
+  .review-item { padding: 15px;
+      margin-bottom: 10px; border-bottom: 1px solid #eee; font-size: 0.95rem; background: #fff; border-radius: 5px; }
+  .review-correct { background-color: #f0fff4; border-left: 5px solid #48bb78; }
+  .review-wrong { background-color: #fff5f5; border-left: 5px solid #f56565; }
+  .label-ans { font-weight: bold; margin-right: 5px; color: #4a5568; }
+  .txt-green { color: #2f855a; font-weight: bold; }
+  .txt-red { color: #c53030; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div id="welcome" class="card">
+    <h1>KIỂM TRA CHUYÊN ĐỀ HÓA HỌC</h1>
+    <p style="font-size: 1.1rem; color: #4a5568;">Tổng ngân hàng: <strong>35 câu</strong> |
+    Đề thi: <strong>20 câu ngẫu nhiên</strong></p>
+    
+    <div style="background: #edf2f7; padding: 15px; border-radius: 10px; margin: 15px 0;">
+        <p style="margin: 5px 0;">⏳ Thời gian toàn bài: <strong>10 phút</strong></p>
+        <p style="margin: 5px 0;">🎯 Điểm số: <strong>+0.5 điểm/câu</strong></p>
+    </div>
+    
+    <div style="background: #fff5f5; padding: 10px; border-radius: 8px; margin-bottom: 20px; border: 1px dashed #fc8181; text-align: left; font-size: 0.95rem;">
+        <p style="color: #c53030; font-weight: bold; margin: 5px 0; text-align: center;">⚠️ QUY ĐỊNH THỜI GIAN (ẨN ĐỒNG HỒ)</p>
+        <ul style="margin: 5px 0 5px 20px;">
+            <li><strong>Vòng 1:</strong> Giới hạn <strong>20 giây/câu</strong>.</li>
+            <li><strong>Vòng 2 (Làm lại câu sai):</strong> Giới hạn <strong>10 giây/câu</strong>.</li>
+            <li><em>Hết thời gian không chọn đáp án sẽ tính là SAI.</em></li>
+        </ul>
+    </div>
+ 
+    <input id="name" placeholder="Nhập Họ và tên của bạn">
+    <input id="class" placeholder="Nhập Lớp">
+    <br>
+    <button onclick="startQuiz()" style="width: 80%; margin-top: 15px; background: #5a67d8;">Bắt đầu làm bài</button>
+  </div>
+
+  <div id="leaderboard-section" class="card">
+    <div class="admin-trigger" onclick="unlockAdmin()" title="Khu vực giáo viên">🔒</div>
+    <h3 style="color: #718096; margin-bottom: 5px;">HỆ THỐNG LƯU TRỮ KẾT QUẢ</h3>
+    <p style="font-size: 0.9rem; color: #a0aec0; font-style: italic;">Dữ liệu được bảo mật trên máy này.</p>
+
+    <div id="teacher-secure-area" class="hidden">
+        <h3 style="margin: 0 0 15px 0; color: #d69e2e; border-bottom: 1px solid #e2e8f0; padding-bottom:10px;">
+            ⚙️ Bảng Tổng Hợp Kết Quả (Admin)
+        </h3>
+        
+        <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 15px;">
+            <button class="btn-success" onclick="exportExcel()">📥 Xuất Excel</button>
+            <button class="btn-danger" onclick="clearHistory()">🗑️ Xóa dữ liệu</button>
+            <button onclick="hideAdmin()" style="background: #718096;">❌ Đóng</button>
+        </div>
+
+        <div style="overflow-x: auto; max-height: 400px; overflow-y: auto;">
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th style="position: sticky; top: 0;">Hạng</th>
+                        <th style="position: sticky; top: 0;">Họ và Tên</th>
+                        <th style="position: sticky; top: 0;">Lớp</th>
+                        <th style="position: sticky; top: 0;">Điểm</th>
+                        <th style="position: sticky; top: 0;">Thời gian nộp</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body"></tbody>
+            </table>
+        </div>
+    </div>
+  </div>
+
+  <div id="quiz" class="card hidden">
+    <div class="timer-container">
+        <span class="timer-global">⏱ <span id="time">10:00</span></span>
+    </div>
+    <div id="mode-display" class="mode-badge mode-normal">Vòng 1: Làm bài</div>
+    <div class="status-bar">Câu hỏi <span id="q-index"></span></div>
+    
+    <h2 id="question"></h2>
+    
+    <div class="answers" id="answers"></div>
+  </div>
+
+  <div id="result" class="card hidden">
+    <h1 style="color: #48bb78;">KẾT QUẢ</h1>
+    <div id="info" style="margin-bottom: 20px; font-size: 1.2rem; color: #2d3748;"></div>
+    <h2 id="final-score" style="color: #e53e3e; font-size: 2.5rem; margin: 10px 0;"></h2>
+    <p id="stats" style="color: #718096; font-style: italic;"></p>
+    <div style="margin-top: 30px;">
+        <button onclick="toggleReview()" style="background: #ed8936;">🔍 Xem chi tiết đáp án</button>
+        <button onclick="resetAll()">🔄 Quay về màn hình chính</button>
+    </div>
+  </div>
+
+  <div id="review-panel" class="card hidden">
+    <h1>CHI TIẾT ĐÁP ÁN</h1>
+    <button onclick="closeReview()" style="background: #718096; margin-bottom: 15px;">⬅ Quay lại kết quả</button>
+    <div id="review-content" class="review-container"></div>
+  </div>
+
+</div>
+
+<script>
+// --- CẤU HÌNH ---
+const TEACHER_PASSWORD = "123";
+
+/* ========================================================================
+   NGÂN HÀNG CÂU HỎI (CẬP NHẬT TỪ FILE KT-CĐ.DOCX - ĐÁP ÁN CHUẨN)
+   ======================================================================== */
+const rawQuestions = [
+    // Câu 1: B. phản ứng cháy
+    { question: "Phản ứng oxi hóa – khử giữa chất cháy và chất oxi hóa, có tỏa nhiệt và phát ra ánh sáng là", options: ["Phản ứng hạt nhân", "Phản ứng cháy", "Phản ứng trung hòa", "Phản ứng nổ"], answer: 1 },
+    
+    // Câu 2: B. phản ứng oxi hóa – khử
+    { question: "Phản ứng cháy thuộc loại phản ứng nào sau đây?", options: ["Phản ứng trung hòa", "Phản ứng oxi hóa – khử", "Phản ứng trao đổi", "Phản ứng thế"], answer: 1 },
+    
+    // Câu 3: C. Tỏa nhiệt và phát ra ánh sáng
+    { question: "Phản ứng cháy là phản ứng oxi hóa – khử giữa chất cháy và chất oxi hóa, có kèm theo sự?", options: ["Phát ra ánh sáng", "Thu nhiệt", "Tỏa nhiệt và phát ra ánh sáng", "Tỏa nhiệt"], answer: 2 },
+    
+    // Câu 4: C. Với oxygen... hoặc chất oxi hóa khác
+    { question: "Xét về bản chất, phản ứng cháy là phản ứng hóa học giữa các chất cháy với?", options: ["Oxygen có trong không khí", "Nitrogen có trong không khí", "Oxygen trong không khí hoặc chất oxi hóa khác", "Các khí có trong không khí"], answer: 2 },
+    
+    // Câu 5: D. Chất oxi hóa
+    { question: "Phản ứng cháy là phản ứng oxi hóa – khử giữa chất cháy và chất nào?", options: ["Chất oxi hóa hoặc chất khử", "Chất khử", "Chất xúc tác", "Chất oxi hóa"], answer: 3 },
+    
+    // Câu 6: D. Tăng thể tích đột ngột (đây là đặc trưng của nổ)
+    { question: "Đâu không phải là dấu hiệu đặc trưng của phản ứng cháy?", options: ["Có phản ứng hóa học xảy ra", "Có tỏa nhiệt", "Có phát sáng", "Có sự tăng thể tích đột ngột"], answer: 3 },
+    
+    // Câu 7: A. (1) cháy, (2) không
+    { question: "Cho hai phản ứng: (1) C4H8 + 6O2 → 4CO2 + 4H2O; (2) Mg + 2HCl → MgCl2 + H2. Nhận định nào đúng?", options: ["(1) là phản ứng cháy, (2) không phải", "(2) không phải phản ứng cháy, (2) là phản ứng cháy", "Cả (1) và (2) đều là phản ứng cháy", "Cả hai đều không phải"], answer: 0 },
+    
+    // Câu 8: D. CO
+    { question: "Khí X rất độc, nồng độ 1,28% gây tử vong nhanh là", options: ["HCl", "CO2", "H2O", "CO"], answer: 3 },
+    
+    // Câu 9: C. CO và CO2
+    { question: "Khí X gây ngộ độc khi đốt than; khí Y dùng làm đá khô và chữa cháy. X và Y là:", options: ["CO2 và CO", "SO2 và CO2", "CO và CO2", "Cl2 và CO"], answer: 2 },
+    
+    // Câu 10 (a): A. Tam giác lửa
+    { question: "Các điều kiện cần cho phản ứng cháy là:", options: ["Chất cháy, chất oxi hóa, nguồn nhiệt", "Chất cháy, chất khử, nguồn nhiệt", "Chất cháy, chất oxi hóa, chất xúc tác", "Chất cháy, nguồn nhiệt, chất xúc tác"], answer: 0 },
+    
+    // Câu 10 (b): D. >= 14% (Điều kiện đủ để duy trì cháy)
+    { question: "Trong điều kiện đủ của phản ứng cháy, thể tích oxygen nằm trong khoảng nào là chính xác nhất?", options: ["≥ 21% thể tích", "≤ 21% thể tích", "≤ 14% thể tích", "≥ 14% thể tích"], answer: 3 },
+    
+    // Câu 11: A. Chất oxi hóa
+    { question: "Trong điều kiện của phản ứng cháy, oxygen thường đóng vai trò?", options: ["Chất oxi hóa", "Chất cháy", "Chất xúc tác", "Nguồn nhiệt, chất xúc tác"], answer: 0 },
+    
+    // Câu 12: A. Khí oxygen (O2 là chất OXH, không phải nhiên liệu)
+    { question: "Trong điều kiện của phản ứng cháy, chất cháy (nhiên liệu) không phải là?", options: ["Khí oxygen", "Xăng dầu", "Gỗ, giấy", "Nhựa, cao su"], answer: 0 },
+    
+    // Câu 13: D. Oxygen
+    { question: "Chất thường đóng vai trò là chất oxi hóa trong các phản ứng cháy là?", options: ["Carbon dioxide", "Aluminium", "Carbon", "Oxygen"], answer: 3 },
+    
+    // Câu 14: A. Mg (Mg là chất khử/chất cháy)
+    { question: "Cho phản ứng cháy: 2Mg + CO2 → 2MgO + C. Chất cháy trong phản ứng trên là:", options: ["Mg", "CO2", "MgO", "C"], answer: 0 },
+    
+    // Câu 15: D. 4 (Nhanh, áp suất cao, tỏa nhiệt, ngắn)
+    { question: "Đặc điểm phản ứng nổ: Tốc độ nhanh, thu nhiệt, áp suất cao, tỏa nhiệt, thời gian ngắn. Số đặc điểm đúng của phản ứng nổ là?", options: ["3", "2", "1", "4"], answer: 3 },
+    
+    // Câu 16: A. Vật lí
+    { question: "Nổ quả bóng bay do bơm quá căng là hiện tượng nổ", options: ["Vật lí", "Hóa học", "Hạt nhân", "Sinh học"], answer: 0 },
+    
+    // Câu 17: A. Nổ lốp xe
+    { question: "Hiện tượng nổ nào sau đây thuộc loại nổ vật lí?", options: ["Nổ lốp xe", "Pháo hoa đêm giao thừa", "Nổ bóng bay chứa khí hydrogen", "Vụ nổ hạt nhân Chernobyl"], answer: 0 },
+    
+    // Câu 18: C. Nổ hạt nhân (Khác loại với 3 cái còn lại là vật lí)
+    { question: "Hiện tượng nổ nào sau đây thuộc loại nổ hóa học (hoặc không phải vật lý)?", options: ["Nổ quả bóng bay do bơm quá căng", "Nổ ruột phích đựng nước", "Vụ nổ hạt nhân ở Fukushima (Nổ hạt nhân)", "Nổ nồi áp suất khi đun nấu"], answer: 2 },
+    
+    // Câu 19: A. Sai vì nổ bụi là nổ hóa học
+    { question: "Phát biểu nào sau đây là SAI?", options: ["Nổ bụi là một trường hợp của nổ vật lí", "Nổ bụi có thể làm hỏng nghiêm trọng các công trình", "Nổ bụi gây ra bởi các hạt bụi rắn kích thước nhỏ", "Có 5 điều kiện để hình thành nổ bụi"], answer: 0 },
+    
+    // Câu 20: D. 5 yếu tố (Ngũ giác nổ bụi)
+    { question: "Để nổ bụi xảy ra thì cần có các yếu tố nào?", options: ["Nguồn nhiệt, oxygen, nhiên liệu", "Nguồn nhiệt, nồng độ bụi mịn đủ lớn", "Nguồn nhiệt, oxygen, nhiên liệu, không gian kín", "Nguồn nhiệt, bụi mịn, oxygen, nhiên liệu, không gian kín"], answer: 3 },
+    
+    // Câu 21: D. Sản xuất điện
+    { question: "Đâu không phải là mục đích sử dụng của các phản ứng nổ?", options: ["Phá đá, đào hầm", "Phá dỡ công trình", "Pháo hoa, pháo sáng", "Sản xuất điện năng"], answer: 3 },
+    
+    // Câu 22: B. Sai vì bom mìn là nổ hóa học
+    { question: "Phát biểu nào sau đây không đúng?", options: ["Vụ nổ vật lí không xảy ra phản ứng hóa học", "Nổ bom mìn là một dạng nổ vật lí", "Nổ vật lí xảy ra thường do áp suất cao", "Nổ hóa học bắt nguồn từ phản ứng hóa học"], answer: 1 },
+    
+    // Câu 23: A. Nhiệt độ thấp nhất... khi gặp lửa
+    { question: "Điểm chớp cháy là", options: ["Nhiệt độ thấp nhất tạo hơi đủ bốc cháy khi gặp lửa", "Nhiệt độ cao nhất tạo hơi đủ bốc cháy khi gặp lửa", "Nhiệt độ thấp nhất tự bốc cháy không cần lửa", "Nhiệt độ cao nhất tự bốc cháy"], answer: 0 },
+    
+    // Câu 24: C. Điểm chớp cháy
+    { question: "Tiêu chí để đánh giá khả năng cháy của vật liệu là?", options: ["Nhiệt độ tự bốc cháy", "Nhiệt độ ngọn lửa", "Điểm chớp cháy", "Nhiệt độ nóng chảy"], answer: 2 },
+    
+    // Câu 25: B. Lỏng dễ bay hơi
+    { question: "Khái niệm điểm chớp cháy thường dùng cho các chất nào?", options: ["Chất rắn", "Chất lỏng dễ bay hơi và dễ cháy", "Chất khí", "Tất cả các chất"], answer: 1 },
+    
+    // Câu 26: B. Thấp nhất... không cần nguồn nhiệt
+    { question: "Nhiệt độ tự bốc cháy là", options: ["Nhiệt độ cao nhất tự cháy không cần nguồn nhiệt", "Nhiệt độ thấp nhất tự cháy không cần nguồn nhiệt", "Nhiệt độ thấp nhất cháy khi có nguồn nhiệt", "Nhiệt độ cao nhất cháy khi có nguồn nhiệt"], answer: 1 },
+    
+    // Câu 27: D. Nhiệt độ cao nhất/tỏa nhiệt
+    { question: "Nhiệt độ ngọn lửa cho biết", options: ["Nhiệt độ thấp nhất", "Tốc độ phản ứng", "Nhiệt độ tự cháy", "Nhiệt độ cao nhất/mức độ tỏa nhiệt"], answer: 3 },
+    
+    // Câu 28: A. < 37.8
+    { question: "Chất lỏng dễ cháy là chất lỏng có điểm chớp cháy", options: ["Nhỏ hơn 37,8℃", "Lớn hơn 37,8℃", "Nhỏ hơn 25℃", "Lớn hơn 25℃"], answer: 0 },
+    
+    // Câu 29: B. > 37.8
+    { question: "Chất lỏng có thể gây cháy là chất lỏng có điểm chớp cháy", options: ["Nhỏ hơn 37,8℃", "Lớn hơn 37,8℃", "Nhỏ hơn 25℃", "Lớn hơn 25℃"], answer: 1 },
+    
+    // Câu 30: A. Acetone (-20)
+    { question: "Chất nào sau đây dễ bốc cháy nhất (điểm chớp cháy thấp nhất)?", options: ["Acetone (–20℃)", "Biodisel (130℃)", "Dầu hỏa (38–72℃)", "Ethylen glycol (111℃)"], answer: 0 },
+    
+    // Câu 31: C. Ethanol (13)
+    { question: "Chất nào sau đây là chất lỏng dễ cháy?", options: ["Formic acid (50℃)", "Stearic acid (196℃)", "Ethanol (13℃)", "Nitrobenzene (88℃)"], answer: 2 },
+    
+    // Câu 32: D. Benzyl alcohol (101)
+    { question: "Chất nào sau đây KHÔNG phải là chất lỏng dễ cháy (điểm chớp cháy > 37.8℃)?", options: ["n–hexane (–22℃)", "Methanol (11℃)", "Toluene (4℃)", "Benzyl alcohol (101℃)"], answer: 3 },
+    
+    // Câu 33: C. 13
+    { question: "Một chất lỏng dễ cháy có điểm chớp cháy là a℃. Giá trị phù hợp nhất của a là:", options: ["88℃", "50℃", "13℃", "101℃"], answer: 2 },
+    
+    // Câu 34: C. Dễ cháy
+    { question: "Tại sao ở khu vực cây xăng lại thường có biển báo cấm lửa?", options: ["Xăng là chất lỏng dễ bay hơi", "Các thiết bị bơm xăng dễ cháy", "Xăng là chất lỏng dễ cháy", "Xăng là chất lỏng có thể gây cháy"], answer: 2 }
+];
+
+// ================== LOGIC TRÒ CHƠI ==================
+let examQuestions = []; 
+let currentQuestions = []; 
+let currentIndex = 0;
+let score = 0;
+let wrongList = [];
+let timer;
+let timeLeft = 10 * 60; // 10 PHÚT
+let isRetryMode = false;
+
+// CẤU HÌNH THỜI GIAN MỖI CÂU
+let questionTimer;
+let questionTimeLeft = 20;
+
+function shuffle(array) {
+  let currentIndex = array.length, randomIndex;
+  while (currentIndex != 0) {
+    randomIndex = Math.floor(Math.random() * currentIndex);
+    currentIndex--;
+    [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+  }
+  return array;
+}
+
+function startQuiz() {
+  const name = document.getElementById("name").value.trim();
+  const cls = document.getElementById("class").value.trim();
+  if (!name || !cls) { alert("Vui lòng nhập đầy đủ Họ tên và Lớp!"); return; }
+
+  let allAvailableQuestions = [...rawQuestions];
+  shuffle(allAvailableQuestions);
+  
+  // LẤY 20 CÂU NGẪU NHIÊN
+  examQuestions = allAvailableQuestions.slice(0, 20);
+  examQuestions.forEach(q => delete q.userSelected);
+
+  currentQuestions = examQuestions; 
+  currentIndex = 0;
+  score = 0;
+  wrongList = [];
+  isRetryMode = false;
+  
+  timeLeft = 10 * 60;
+
+  document.getElementById("welcome").classList.add("hidden");
+  document.getElementById("leaderboard-section").classList.add("hidden"); 
+  document.getElementById("quiz").classList.remove("hidden");
+  document.getElementById("mode-display").className = "mode-badge mode-normal";
+  document.getElementById("mode-display").innerText = "Vòng 1: Làm bài chính thức (+0.5đ)";
+  
+  timer = setInterval(updateTime, 1000);
+  showQuestion();
+}
+
+function updateTime() {
+  timeLeft--;
+  let m = Math.floor(timeLeft / 60);
+  let s = timeLeft % 60;
+  document.getElementById("time").innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+  if (timeLeft <= 0) {
+    finishQuiz();
+  }
+}
+
+function showQuestion() {
+  clearInterval(questionTimer);
+
+  if (currentIndex >= currentQuestions.length) {
+    if (!isRetryMode && wrongList.length > 0 && timeLeft > 0) {
+      startRetryMode();
+      return;
+    }
+    finishQuiz();
+    return;
+  }
+
+  const q = currentQuestions[currentIndex];
+  document.getElementById("q-index").innerText = `${currentIndex + 1}/${currentQuestions.length}`;
+  
+  // Loại bỏ tiền tố "Câu X" nếu có
+  const cleanContent = q.question.replace(/^Câu\s*\d+[\.\:]?\s*/i, "");
+  document.getElementById("question").innerHTML = cleanContent;
+
+  const ansDiv = document.getElementById("answers");
+  ansDiv.innerHTML = "";
+  
+  // Tạo mảng options có key để check đáp án
+  let options = q.options.map((opt, idx) => {
+      return { key: idx, content: opt };
+  });
+
+  shuffle(options);
+
+  options.forEach((opt, index) => {
+    const btn = document.createElement("button");
+    const label = String.fromCharCode(65 + index); 
+    btn.innerHTML = `<span class="opt-label">${label}.</span> ${opt.content}`;
+    btn.onclick = () => checkAnswer(opt.key); 
+    ansDiv.appendChild(btn);
+  });
+
+  // LOGIC ĐẾM NGƯỢC
+  let limit = isRetryMode ? 10 : 20;
+  questionTimeLeft = limit;
+
+  questionTimer = setInterval(() => {
+      questionTimeLeft--;
+      if (questionTimeLeft <= 0) {
+          clearInterval(questionTimer);
+          checkAnswer(null); // Hết giờ
+      }
+  }, 1000);
+}
+
+function checkAnswer(selectedKey) {
+  clearInterval(questionTimer);
+
+  const q = currentQuestions[currentIndex];
+  q.userSelected = selectedKey;
+
+  if (selectedKey === q.answer) {
+    if (isRetryMode) {
+        score += 0.25; 
+    } else {
+        score += 0.5; // 0.5 điểm/câu
+    }
+  } else {
+    if (isRetryMode) score -= 0.1;
+    else wrongList.push(q); 
+  }
+
+  currentIndex++;
+  showQuestion();
+}
+
+function startRetryMode() {
+  alert("Bạn đã hoàn thành lượt 1. Bây giờ sẽ chuyển sang làm lại những câu sai!\n(Lưu ý: Thời gian mỗi câu là 10s)");
+  isRetryMode = true;
+  currentQuestions = [...wrongList]; 
+  wrongList = []; 
+  currentIndex = 0;
+  document.getElementById("mode-display").className = "mode-badge mode-retry";
+  document.getElementById("mode-display").innerText = "Vòng 2: Làm lại câu sai";
+  showQuestion();
+}
+
+function finishQuiz() {
+  clearInterval(timer);
+  clearInterval(questionTimer);
+
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+  document.getElementById("review-panel").classList.add("hidden"); 
+
+  const name = document.getElementById("name").value;
+  const cls = document.getElementById("class").value;
+
+  score = Math.round(score * 100) / 100;
+  score = Math.max(0, score);
+  score = Math.min(10, score);
+
+  document.getElementById("info").innerHTML = `Học sinh: <b>${name}</b> - Lớp: <b>${cls}</b>`;
+  document.getElementById("final-score").innerText = `${score} Điểm`;
+  document.getElementById("stats").innerText = `Thời gian còn lại: ${Math.floor(timeLeft/60)} phút ${timeLeft%60} giây`;
+
+  saveHistory(name, cls, score);
+}
+
+function toggleReview() {
+    document.getElementById("result").classList.add("hidden");
+    document.getElementById("review-panel").classList.remove("hidden");
+    
+    const container = document.getElementById("review-content");
+    container.innerHTML = "";
+
+    examQuestions.forEach((q, index) => {
+        const isCorrect = q.userSelected === q.answer;
+        let userChoiceText = "Không trả lời (Hết giờ)";
+        
+        if (q.userSelected !== null && q.userSelected !== undefined) {
+             userChoiceText = q.options[q.userSelected];
+        }
+        const correctChoiceText = q.options[q.answer];
+        
+        let cleanQ = q.question.replace(/^Câu\s*\d+[\.\:]?\s*/i, "");
+
+        let html = `<div class="review-item ${isCorrect ? 'review-correct' : 'review-wrong'}">`;
+        html += `<div><strong>Câu ${index + 1}:</strong> ${cleanQ}</div>`;
+        if (isCorrect) {
+            html += `<div style="margin-top:8px;"><span class="label-ans">Bạn chọn:</span> <span class="txt-green">${userChoiceText} (Đúng)</span></div>`;
+        } else {
+            html += `<div style="margin-top:8px;"><span class="label-ans">Bạn chọn:</span> <span class="txt-red">${userChoiceText}</span></div>`;
+            html += `<div><span class="label-ans">Đáp án đúng:</span> <span class="txt-green">${correctChoiceText}</span></div>`;
+        }
+        html += `</div>`;
+        container.innerHTML += html;
+    });
+}
+
+function closeReview() {
+    document.getElementById("review-panel").classList.add("hidden");
+    document.getElementById("result").classList.remove("hidden");
+}
+
+function saveHistory(name, cls, finalScore) {
+  let history = JSON.parse(localStorage.getItem("quizHistory") || "[]");
+  history.push({
+    "Họ tên": name,
+    "Lớp": cls,
+    "Điểm số": finalScore,
+    "Ngày thi": new Date().toLocaleString()
+  });
+  localStorage.setItem("quizHistory", JSON.stringify(history));
+}
+
+function exportExcel() {
+  const history = JSON.parse(localStorage.getItem("quizHistory") || "[]");
+  if(history.length === 0) { alert("Chưa có dữ liệu để xuất!"); return; }
+  const ws = XLSX.utils.json_to_sheet(history);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "KetQua");
+  XLSX.writeFile(wb, "Ket_Qua_Trac_Nghiem_Chuyen_De.xlsx");
+}
+
+function resetAll() {
+  location.reload();
+}
+
+function renderLeaderboard() {
+    let history = JSON.parse(localStorage.getItem("quizHistory") || "[]");
+    const tbody = document.getElementById("leaderboard-body");
+    if (history.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-data">Chưa có dữ liệu học sinh thi.</td></tr>`;
+        return;
+    }
+    history.sort((a, b) => b["Điểm số"] - a["Điểm số"]);
+    let html = "";
+    history.forEach((item, index) => {
+        let rankClass = "";
+        if (index === 0) rankClass = "rank-1";
+        else if (index === 1) rankClass = "rank-2";
+        else if (index === 2) rankClass = "rank-3";
+        html += `<tr class="${rankClass}">
+            <td>${index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : index + 1}</td>
+            <td style="text-align:left; font-weight:500;">${item["Họ tên"]}</td>
+            <td>${item["Lớp"]}</td>
+            <td style="font-weight:bold; color: #5a67d8;">${item["Điểm số"]}</td>
+            <td style="font-size: 0.85rem; color: #718096;">${item["Ngày thi"]}</td>
+        </tr>`;
+    });
+    tbody.innerHTML = html;
+}
+
+function clearHistory() {
+    if(confirm("⚠ CẢNH BÁO: Thao tác này sẽ xóa toàn bộ danh sách điểm của lớp.\nBạn có chắc chắn muốn tiếp tục?")) {
+        localStorage.removeItem("quizHistory");
+        renderLeaderboard();
+        alert("Đã xóa dữ liệu thành công!");
+    }
+}
+
+function unlockAdmin() {
+    let pass = prompt("Nhập mật khẩu giáo viên để mở quyền quản trị:", "");
+    if (pass === TEACHER_PASSWORD) {
+        document.getElementById("teacher-secure-area").classList.remove("hidden");
+        renderLeaderboard();
+    } else {
+        if(pass !== null) alert("Mật khẩu không đúng!");
+    }
+}
+
+function hideAdmin() {
+    document.getElementById("teacher-secure-area").classList.add("hidden");
+}
+
+window.onload = function() {
+    renderLeaderboard();
+}
+</script>
+</body>
+</html>
